@@ -28,8 +28,10 @@ decoy instead; Mr. White gets nothing). Creating a lobby with an empty
 code makes the server pick a 5-letter one; after every vote the tallied
 ballot is sent to everyone as `lastVotes` so the app can replay it, and
 the whole game's ballots as `ballots`. Dropped connections keep their
-seat for 45 s and resume with a token; rejoining under the same name also
-takes the seat back.
+seat for 10 minutes (and for as long as a game is running) and resume
+with a token; rejoining under the same name also takes the seat back. A
+host whose grace runs out passes the host seat on instead of closing the
+lobby; only an explicit leave by the host closes it.
 
 The host configures each lobby (`settings`): which word packs, season,
 tier, class and region filters; how many Undercovers and Mr. Whites;
@@ -119,7 +121,7 @@ native builds to `wss://undercover.jarneclaesen.be/ws`.
 opens a raw session for poking the protocol by hand.
 
 Server settings (env): `UNDERCOVER_ADDR` (`:8080`), `UNDERCOVER_DB`
-(`/data/undercover.db`), `UNDERCOVER_GRACE` (`45s`), `UNDERCOVER_WEB_DIR` (`/web`),
+(`/data/undercover.db`), `UNDERCOVER_GRACE` (`10m`), `UNDERCOVER_WEB_DIR` (`/web`),
 `UNDERCOVER_CATALOG_REFRESH` (`12h`; `0` never fetches, handy offline),
 `UNDERCOVER_CATALOG_OVERRIDES` (`/config/catalog_overrides.json`; locally
 pass `deploy/catalog_overrides.json`), `UNDERCOVER_DDRAGON` and

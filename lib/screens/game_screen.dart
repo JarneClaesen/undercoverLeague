@@ -11,6 +11,7 @@ import 'package:undercoverleague/screens/vote_result_view.dart';
 import 'package:undercoverleague/screens/voting_screen.dart';
 import 'package:undercoverleague/services/game_connection.dart';
 import 'package:undercoverleague/services/lobby_service.dart';
+import 'package:undercoverleague/services/screen_wake_lock.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/widgets/clue_log.dart';
 import 'package:undercoverleague/widgets/hextech_dialog.dart';
@@ -86,6 +87,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    ScreenWakeLock.acquire();
     // Actions the server refused (e.g. a tap that arrived after the turn
     // moved on) are worth a small notice; the view itself is already right.
     _errors = GameConnection.instance.errors.listen((e) {
@@ -95,6 +97,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    ScreenWakeLock.release();
     _errors?.cancel();
     _voteResultTimer?.cancel();
     super.dispose();

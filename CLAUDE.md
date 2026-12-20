@@ -154,6 +154,16 @@ CanvasKit comes from gstatic under an engine-revision URL, so it needs no handli
   Dragon champion ids key `champion_seasons.json`, `champion_regions.json`
   and `champions.seasons`/`champions.regions`/`champions.lanes` in the
   overrides, display names key the excludes and `skinLines.exclude`.
+- Disconnects: a dropped socket keeps its seat for `UNDERCOVER_GRACE`
+  (default `10m`), and while a game is running (started, not `gameOver`)
+  the grace timer re-arms instead of removing anyone; the host can still
+  `kick`. A host whose grace expires hands the seat on (`Lobby.HandOffHost`,
+  preferring a connected player); only an explicit `leave` by the host
+  closes the lobby. Client side, `GameConnection` saves the session to
+  `SharedPreferences` (`undercover.session`), `HomeScreen` resumes it on load
+  (`restoreSaved`), the app coming back to the foreground resumes at once
+  (a socket hidden > 10 s is replaced), the reconnect loop never gives up on
+  its own, and `GameScreen` holds `ScreenWakeLock` (web Screen Wake Lock API).
 - `create` with an empty `lobbyId` returns a generated 5-letter code in the
   `joined` event; the client reads it from `GameConnection.session.lobbyId`.
   `isHost` must be derived from `lobby.host` in the live view (it rotates).

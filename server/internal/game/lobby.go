@@ -621,6 +621,38 @@ func (l *Lobby) PlayAgain(caller string) error {
 	return nil
 }
 
+// HandOffHost moves the host seat away from a host who is being removed
+// without leaving on purpose (their disconnect grace ran out), so the lobby
+// survives them. The first player in seat order after the host for whom
+// prefer returns true takes it; failing that, the next non-spectator, then
+// anyone. Returns false when the host is alone, in which case the lobby
+// closes as before.
+func (l *Lobby) HandOffHost(prefer func(string) bool) bool {
+	i := slices.Index(l.Players, l.Host)
+	var others []string
+	for step := 1; step < len(l.Players); step++ {
+		others = append(others, l.Players[(i+step)%len(l.Players)])
+	}
+	if len(others) == 0 {
+		return false
+	}
+	pick := func(ok func(string) bool) bool {
+		for _, p := range others {
+			if ok(p) {
+				l.Host = p
+				return true
+			}
+		}
+		return false
+	}
+	playing := func(p string) bool { return !slices.Contains(l.Spectators, p) }
+	if pick(func(p string) bool { return prefer(p) && playing(p) }) || pick(prefer) || pick(playing) {
+		return true
+	}
+	l.Host = others[0]
+	return true
+}
+
 func (l *Lobby) nextHost() string {
 	i := slices.Index(l.Players, l.Host)
 	for step := 1; step < len(l.Players); step++ {

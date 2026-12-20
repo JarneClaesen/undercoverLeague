@@ -493,11 +493,53 @@ func TestKickDisconnectedPlayerMidGame(t *testing.T) {
 	}
 }
 
-func TestHostGraceExpiryClosesLobby(t *testing.T) {
+func TestHostGraceExpiryHandsOffHost(t *testing.T) {
 	h, _ := newHub(t, 30*time.Millisecond)
 	ps := threePlayers(t, h)
+	// B is offline too, so the seat skips them for the connected C.
+	h.Disconnected(ps[1].c)
+	time.Sleep(10 * time.Millisecond)
 	h.Disconnected(ps[0].c)
-	ps[1].s.next(t, "lobbyClosed")
+	time.Sleep(100 * time.Millisecond)
+	v := ps[2].s.latestLobby(t)
+	if v.Host != "C" || slices.Contains(v.Players, "A") {
+		t.Errorf("after host expiry: host %q players %v", v.Host, v.Players)
+	}
+}
+
+func TestLoneHostGraceExpiryClosesLobby(t *testing.T) {
+	h, _ := newHub(t, 30*time.Millisecond)
+	a := create(t, h, "L", "A")
+	h.Disconnected(a.c)
+	time.Sleep(100 * time.Millisecond)
+	h.mu.Lock()
+	_, live := h.rooms["L"]
+	h.mu.Unlock()
+	if live {
+		t.Error("room still live")
+	}
+	if err := h.Resume(NewClient(newFake()), 1, "L", a.token); code(err) != "notFound" {
+		t.Errorf("resume after close: %v", err)
+	}
+}
+
+func TestGraceNeverExpiresMidGame(t *testing.T) {
+	h, _ := newHub(t, 20*time.Millisecond)
+	ps := threePlayers(t, h)
+	startAndAck(t, h, ps)
+	h.Disconnected(ps[2].c)
+	time.Sleep(100 * time.Millisecond)
+	if v := ps[0].s.latestLobby(t); !slices.Contains(v.Players, "C") || v.Connected["C"] {
+		t.Fatalf("C should still be seated, offline: %+v", v)
+	}
+	// Back after a long lock: the seat is still theirs.
+	c2 := newFake()
+	if err := h.Resume(NewClient(c2), 3, "L", ps[2].token); err != nil {
+		t.Fatal(err)
+	}
+	if v := c2.latestLobby(t); !v.Connected["C"] || v.GamePhase == game.PhaseLobby {
+		t.Errorf("after resume %+v", v)
+	}
 }
 
 func TestNonHostLeaveMidGame(t *testing.T) {

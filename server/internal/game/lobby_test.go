@@ -614,3 +614,24 @@ func TestViewHidesSecrets(t *testing.T) {
 		t.Errorf("game over view %+v", v)
 	}
 }
+
+func TestHandOffHost(t *testing.T) {
+	none := func(string) bool { return false }
+	l := New("L", "A", time.Now())
+	if l.HandOffHost(none) || l.Host != "A" {
+		t.Errorf("alone: host %q", l.Host)
+	}
+	for _, p := range []string{"B", "C", "D"} {
+		l.Join(p)
+	}
+	l.Spectators = []string{"B"}
+	// Prefers a connected player who is playing, in seat order after A.
+	if !l.HandOffHost(func(p string) bool { return p == "B" || p == "D" }) || l.Host != "D" {
+		t.Errorf("connected player: host %q", l.Host)
+	}
+	// Nobody connected: the next non-spectator.
+	l.Host = "A"
+	if !l.HandOffHost(none) || l.Host != "C" {
+		t.Errorf("fallback: host %q", l.Host)
+	}
+}

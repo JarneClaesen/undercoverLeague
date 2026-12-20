@@ -631,7 +631,21 @@ func (h *Hub) startTimer(r *room, player string) {
 			if t := r.timers[player]; t == nil || t.seq != seq {
 				return
 			}
+			// Nobody is dropped out of a running game: a locked phone
+			// would otherwise cost the round. The turn timer already
+			// skips an absent player and the host can kick them; the
+			// seat is reconsidered once the game is over.
+			if r.state.GameStarted && r.state.GamePhase != game.PhaseGameOver {
+				h.startTimer(r, player)
+				return
+			}
 			h.log.Info("grace expired", "lobby", id, "player", player)
+			// A host whose phone stayed locked passes the seat on
+			// instead of closing the lobby; only an explicit leave
+			// closes it.
+			if player == r.state.Host && r.state.HandOffHost(func(p string) bool { return r.conns[p] != nil }) {
+				h.log.Info("host handed off", "lobby", id, "from", player, "to", r.state.Host)
+			}
 			h.removePlayer(r, player)
 		}),
 	}

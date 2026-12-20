@@ -105,8 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
           _showCloseNotice('The host removed you from the lobby.');
         case 'expired':
           _showCloseNotice('Your seat in the lobby is gone. Join again with the same name to get it back.');
-        case 'unreachable':
-          _showCloseNotice('Lost the connection to the server.', tone: NoticeTone.danger);
+        case null:
+          _restoreSession();
       }
       // HextechTextField owns its focus node, so the first field is focused by
       // walking the traversal order rather than by an `autofocus` flag.
@@ -242,6 +242,16 @@ class _HomeScreenState extends State<HomeScreen> {
           _setNameError('Someone in that lobby already has that name.');
       }
     }, requireCode: true);
+  }
+
+  /// A phone that was locked long enough for the browser to throw the page
+  /// away reloads onto this screen; put the player back in their lobby.
+  Future<void> _restoreSession() async {
+    final connection = GameConnection.instance;
+    if (connection.session != null || !await connection.restoreSaved()) return;
+    final s = connection.session;
+    if (s == null || !mounted) return;
+    _navigateToLobby(s.playerName, s.lobbyId, isHost: s.isHost);
   }
 
   void _navigateToLobby(String name, String lobbyId, {required bool isHost}) {

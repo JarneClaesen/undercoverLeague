@@ -45,7 +45,7 @@ func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	dbPath := env("UNDERCOVER_DB", "/data/undercover.db")
 	webDir := env("UNDERCOVER_WEB_DIR", "/web")
-	grace, err := time.ParseDuration(env("UNDERCOVER_GRACE", "45s"))
+	grace, err := time.ParseDuration(env("UNDERCOVER_GRACE", "10m"))
 	if err != nil {
 		log.Error("bad UNDERCOVER_GRACE", "err", err)
 		os.Exit(2)

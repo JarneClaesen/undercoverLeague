@@ -125,17 +125,22 @@ func TestEndToEnd(t *testing.T) {
 		}
 	}
 
-	// Dropping the socket without "leave" keeps the seat until grace ends.
+	// Dropping the socket without "leave" mid-game keeps the seat, shown
+	// as offline, well past the grace period.
 	b.ws.CloseNow()
-	deadline := time.Now().Add(2 * time.Second)
 	for {
 		ev := a.expect("lobby")
-		if len(ev.Lobby.Players) == 2 {
+		if !ev.Lobby.Connected["Bob"] {
+			if len(ev.Lobby.Players) != 3 {
+				t.Fatalf("Bob dropped from the game: %v", ev.Lobby.Players)
+			}
 			break
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("Bob never removed after grace")
-		}
+	}
+	time.Sleep(150 * time.Millisecond)
+	a.send(Command{Type: "ack"})
+	if ev := a.expect("lobby"); len(ev.Lobby.Players) != 3 {
+		t.Fatalf("Bob removed after grace mid-game: %v", ev.Lobby.Players)
 	}
 
 	// Explicit leave by the host closes the lobby for everyone else.
