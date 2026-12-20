@@ -542,6 +542,39 @@ func TestGraceNeverExpiresMidGame(t *testing.T) {
 	}
 }
 
+func TestAbandonedGameCloses(t *testing.T) {
+	h, _ := newHub(t, 20*time.Millisecond)
+	h.abandon = 50 * time.Millisecond
+	ps := threePlayers(t, h)
+	startAndAck(t, h, ps)
+	for _, p := range ps {
+		h.Disconnected(p.c)
+	}
+	time.Sleep(250 * time.Millisecond)
+	h.mu.Lock()
+	_, live := h.rooms["L"]
+	h.mu.Unlock()
+	if live {
+		t.Fatal("abandoned game still live")
+	}
+	if err := h.Resume(NewClient(newFake()), 1, "L", ps[0].token); code(err) != "notFound" {
+		t.Errorf("resume after close: %v", err)
+	}
+}
+
+func TestGameWithSomeoneOnlineIsNotAbandoned(t *testing.T) {
+	h, _ := newHub(t, 20*time.Millisecond)
+	h.abandon = 50 * time.Millisecond
+	ps := threePlayers(t, h)
+	startAndAck(t, h, ps)
+	h.Disconnected(ps[1].c)
+	h.Disconnected(ps[2].c)
+	time.Sleep(250 * time.Millisecond)
+	if v := ps[0].s.latestLobby(t); v.GamePhase == game.PhaseLobby || !slices.Contains(v.Players, "C") {
+		t.Errorf("game ended with A still online: %+v", v)
+	}
+}
+
 func TestNonHostLeaveMidGame(t *testing.T) {
 	h, _ := newHub(t, time.Minute)
 	ps := threePlayers(t, h)

@@ -87,6 +87,9 @@ type room struct {
 	deadline *deadlineTimer
 	// lastReaction rate-limits reactions per player.
 	lastReaction map[string]time.Time
+	// idleSince is when a grace timer first found the running game with
+	// nobody connected; zero while anyone is (or was, since) attached.
+	idleSince time.Time
 }
 
 func newRoom(state *game.Lobby) *room {
@@ -102,6 +105,11 @@ func newRoom(state *game.Lobby) *room {
 // faster ones are dropped silently.
 const reactionInterval = 700 * time.Millisecond
 
+// abandonAfter is how long a running game may go without a single
+// connected player before it is closed. Grace timers keep everyone seated
+// mid-game, so without this an abandoned game would never end.
+const abandonAfter = 10 * time.Minute
+
 type Hub struct {
 	mu    sync.Mutex
 	rooms map[string]*room
@@ -110,6 +118,8 @@ type Hub struct {
 	// a lobby that already drew its word is unaffected.
 	catalog atomic.Pointer[game.Catalog]
 	grace   time.Duration
+	// abandon is abandonAfter; tests shorten it.
+	abandon time.Duration
 	rng     *mathrand.Rand
 	log     *slog.Logger
 	now     func() time.Time
@@ -121,13 +131,14 @@ func New(st *store.Store, grace time.Duration, log *slog.Logger, cat *game.Catal
 	var seed [32]byte
 	rand.Read(seed[:])
 	h := &Hub{
-		rooms: map[string]*room{},
-		store: st,
-		grace: grace,
-		rng:   mathrand.New(mathrand.NewChaCha8(seed)),
-		log:   log,
-		now:   time.Now,
-		after: time.AfterFunc,
+		rooms:   map[string]*room{},
+		store:   st,
+		grace:   grace,
+		abandon: abandonAfter,
+		rng:     mathrand.New(mathrand.NewChaCha8(seed)),
+		log:     log,
+		now:     time.Now,
+		after:   time.AfterFunc,
 	}
 	h.SetCatalog(cat)
 	return h
@@ -250,6 +261,7 @@ func (h *Hub) Resume(c *Client, reqID int, id, token string) error {
 	h.cancelTimer(r, name)
 	c.room, c.player = r, name
 	r.conns[name] = c
+	r.idleSince = time.Time{}
 	c.sender.Send(Event{
 		Type: "joined", ReqID: reqID, Token: token, LobbyID: id,
 		PlayerName: name, IsHost: name == r.state.Host,
@@ -266,6 +278,7 @@ func (h *Hub) attach(r *room, c *Client, reqID int, player string) {
 	h.cancelTimer(r, player)
 	c.room, c.player = r, player
 	r.conns[player] = c
+	r.idleSince = time.Time{}
 	c.sender.Send(Event{
 		Type: "joined", ReqID: reqID, Token: token, LobbyID: r.state.ID,
 		PlayerName: player, IsHost: player == r.state.Host,
@@ -636,6 +649,11 @@ func (h *Hub) startTimer(r *room, player string) {
 			// skips an absent player and the host can kick them; the
 			// seat is reconsidered once the game is over.
 			if r.state.GameStarted && r.state.GamePhase != game.PhaseGameOver {
+				if h.abandoned(r) {
+					h.log.Info("abandoned game closed", "lobby", id)
+					h.closeRoom(r)
+					return
+				}
 				h.startTimer(r, player)
 				return
 			}
@@ -649,6 +667,21 @@ func (h *Hub) startTimer(r *room, player string) {
 			h.removePlayer(r, player)
 		}),
 	}
+}
+
+// abandoned reports whether the running game has had nobody connected for
+// h.abandon, measured from the first grace expiry that found it empty (so
+// it is checked once per grace period). Caller holds h.mu.
+func (h *Hub) abandoned(r *room) bool {
+	if len(r.conns) > 0 {
+		r.idleSince = time.Time{}
+		return false
+	}
+	now := h.now()
+	if r.idleSince.IsZero() {
+		r.idleSince = now
+	}
+	return now.Sub(r.idleSince) >= h.abandon
 }
 
 func (h *Hub) cancelTimer(r *room, player string) {
