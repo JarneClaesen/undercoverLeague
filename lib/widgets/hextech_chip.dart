@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 
 /// The lobby's toggle chip: gold outline when off, filled gold with dark

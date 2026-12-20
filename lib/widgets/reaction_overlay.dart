@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/services/game_connection.dart';
 import 'package:undercoverleague/services/lobby_service.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';

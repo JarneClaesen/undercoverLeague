@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
-import 'package:undercoverleague/theme/motion.dart';
+import 'package:undercoverleague/widgets/breathing.dart';
 
 enum NoticeTone { info, warning, success, danger }
 
@@ -35,11 +34,7 @@ class StatusNotice extends StatelessWidget {
     };
 
     Widget glyph = Icon(icon ?? defaultIcon, size: 18, color: colour);
-    if (pulse && !Motion.reduced(context)) {
-      glyph = glyph
-          .animate(onPlay: (controller) => controller.repeat(reverse: true))
-          .fadeIn(duration: 900.ms, begin: 0.5, curve: Motion.emphasized);
-    }
+    if (pulse) glyph = Breathing(child: glyph);
 
     return Container(
       width: double.infinity,

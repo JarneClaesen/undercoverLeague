@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Every duration and curve the app animates with. Nothing animates for a
 /// length that is not named here, so timings stay consistent across screens.

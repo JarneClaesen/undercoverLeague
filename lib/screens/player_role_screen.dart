@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:undercoverleague/models/game_settings.dart';
@@ -50,21 +50,6 @@ class PlayerRoleScreen extends StatefulWidget {
     required this.rolesAcknowledged,
     this.settings = const GameSettings(),
   });
-
-  /// The rules reminder shown to everybody in this phase. Derived from the
-  /// settings alone so it is identical on every phone at the table.
-  static String rulesNote(GameSettings settings) {
-    final many = settings.undercovers > 1;
-    final who = many ? 'The Undercovers' : 'The Undercover';
-    if (settings.mrWhites > 0) {
-      return '$who hold${many ? '' : 's'} a look-alike word and Mr. White holds none. '
-          'Whoever is caught without the word gets one guess at it.';
-    }
-    if (settings.decoyWord) {
-      return '$who hold${many ? '' : 's'} a look-alike word: if the clues do not quite fit yours, it may be you.';
-    }
-    return '$who ha${many ? 've' : 's'} no word. Caught, they get one guess at it to steal the game.';
-  }
 
   @override
   State<PlayerRoleScreen> createState() => _PlayerRoleScreenState();
@@ -147,15 +132,11 @@ class _PlayerRoleScreenState extends State<PlayerRoleScreen> with SingleTickerPr
     // scroll on a screen whose only job is one tap.
     Widget action;
     if (isSpectator) {
-      action = const StatusNotice(
-        message: 'You are spectating this game. Sit tight while the summoners get ready.',
-        tone: NoticeTone.info,
-      );
+      action = const StatusNotice(message: "You're spectating.", tone: NoticeTone.info);
     } else if (!hasAcknowledged) {
       action = HextechButton(
         label: 'I know my role',
         onPressed: _hasRevealed ? _acknowledge : null,
-        disabledReason: _hasRevealed ? null : 'Reveal your card first',
       );
     } else {
       action = StatusNotice(
@@ -174,19 +155,9 @@ class _PlayerRoleScreenState extends State<PlayerRoleScreen> with SingleTickerPr
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const PhaseHeader(
-                  eyebrow: 'ROLE REVEAL',
-                  title: 'Your identity',
-                  subtitle: "Hold the card. Don't let anyone see.",
-                ),
+                const PhaseHeader(title: 'Your identity'),
                 const SizedBox(height: 20),
                 card,
-                const SizedBox(height: 16),
-                StatusNotice(
-                  message: PlayerRoleScreen.rulesNote(widget.settings),
-                  icon: Icons.menu_book_outlined,
-                  tone: NoticeTone.info,
-                ),
               ],
             ),
           ),

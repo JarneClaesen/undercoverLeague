@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 
 /// The picture of a drawn word. The server sends Data Dragon URLs; the one

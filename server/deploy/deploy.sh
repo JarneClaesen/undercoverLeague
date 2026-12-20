@@ -12,9 +12,10 @@ if [ -z "${SKIP_WEB:-}" ]; then
   echo "==> flutter build web --wasm"
   # Dart is compiled to WebAssembly with a dart2js fallback; flutter.js picks
   # at load time (Safari < 17 and browsers without WasmGC get main.dart.js).
-  # The server deliberately sends no COOP/COEP headers: skwasm then runs
-  # single-threaded instead of failing, and cross-origin Data Dragon icons
-  # keep loading without CORP headers we don't control.
+  # The server sends COOP same-origin + COEP credentialless, so Chrome and
+  # Firefox run skwasm multi-threaded (rendering off the UI thread) while the
+  # Data Dragon icons, which send no CORP header, still load. Safari ignores
+  # credentialless and stays single-threaded.
   flutter build web --release --wasm
 fi
 if [ ! -f build/web/index.html ]; then

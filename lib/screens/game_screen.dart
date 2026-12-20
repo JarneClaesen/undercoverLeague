@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/models/lobby.dart';
 import 'package:undercoverleague/screens/eliminated_view.dart';
 import 'package:undercoverleague/screens/game_over_view.dart';
@@ -379,7 +379,6 @@ class _GameScreenState extends State<GameScreen> {
           isCurrentPlayer: lobby.currentPlayer == widget.playerName,
           roundOrder: lobby.roundOrder,
           playerName: widget.playerName,
-          lastEliminated: lobby.lastEliminated,
           round: lobby.round,
           deadline: lobby.deadline,
           clueLog: lobby.settings.clueLog,
@@ -433,13 +432,12 @@ class _GuessWaitingBody extends StatelessWidget {
           PhaseHeader(
             eyebrow: 'Last guess',
             title: '$guesser was caught',
-            subtitle: 'They had no word. One guess at it: right, and they steal the game.',
             tone: PhaseTone.danger,
             trailing: TurnTimer(deadline: lobby.deadline),
           ),
           const SizedBox(height: 20),
           StatusNotice(
-            message: 'Waiting for $guesser to guess…',
+            message: 'Waiting for their guess…',
             tone: NoticeTone.warning,
             pulse: true,
           ),

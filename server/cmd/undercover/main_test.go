@@ -67,6 +67,30 @@ func TestWebHandlerWasmContentTypes(t *testing.T) {
 	}
 }
 
+// Cross-origin isolation is what lets skwasm render on a worker thread.
+// credentialless, never require-corp: Data Dragon sends no CORP header, so
+// require-corp would block every icon.
+func TestWebHandlerCrossOriginIsolation(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"index.html", "main.dart.wasm"} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte(f), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := webHandler(dir)
+
+	for _, url := range []string{"/", "/main.dart.wasm", "/lobby/ABCDE"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		if got := rec.Header().Get("Cross-Origin-Opener-Policy"); got != "same-origin" {
+			t.Errorf("%s: COOP = %q, want same-origin", url, got)
+		}
+		if got := rec.Header().Get("Cross-Origin-Embedder-Policy"); got != "credentialless" {
+			t.Errorf("%s: COEP = %q, want credentialless", url, got)
+		}
+	}
+}
+
 func TestDailyHandler(t *testing.T) {
 	c := &game.Catalog{Champions: []game.Champion{
 		{Name: "Ahri", Icon: "https://x", Season: 1, Tags: []string{"Mage"}, Region: "Ionia"},

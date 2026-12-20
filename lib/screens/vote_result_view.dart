@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
@@ -200,7 +200,6 @@ class _VoteResultViewState extends State<VoteResultView> with SingleTickerProvid
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PhaseHeader(
-                  eyebrow: 'The votes are in',
                   title: _eliminated.isEmpty ? 'No one eliminated' : '$_eliminated is out',
                   tone: _eliminated.isEmpty ? PhaseTone.neutral : PhaseTone.danger,
                 ),
@@ -219,12 +218,6 @@ class _VoteResultViewState extends State<VoteResultView> with SingleTickerProvid
                     tone: widget.lastGuess!.correct ? NoticeTone.danger : NoticeTone.success,
                   ),
                 ],
-                const SizedBox(height: 20),
-                const StatusNotice(
-                  message: 'Tap to continue',
-                  icon: Icons.touch_app_outlined,
-                  tone: NoticeTone.info,
-                ),
               ],
             ),
           ),

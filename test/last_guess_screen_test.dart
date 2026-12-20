@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:undercoverleague/models/lobby.dart';
@@ -32,11 +32,8 @@ void main() {
 
     expect(find.text("YOU'VE BEEN CAUGHT"), findsOneWidget);
     expect(find.text('Which champion was it?'), findsOneWidget);
-    expect(find.text('MR. WHITE, ONE LAST WORD'), findsOneWidget);
-    expect(find.text('THE WORD IS ONE OF THE CHAMPIONS'), findsOneWidget);
 
-    // Nothing typed: the button explains itself and sends nothing.
-    expect(find.text('Type your guess first'), findsOneWidget);
+    // Nothing typed: the button sends nothing.
     await tester.tap(find.byType(HextechButton));
     await tester.pump();
     expect(sent, isEmpty);
@@ -47,7 +44,7 @@ void main() {
     await tester.pump();
 
     expect(sent, ['Ahri']);
-    expect(find.text('Guess sent. Waiting for the verdict…'), findsOneWidget);
+    expect(find.text('Guess sent…'), findsOneWidget);
     expect(find.byType(HextechButton), findsNothing);
   });
 
@@ -62,7 +59,6 @@ void main() {
     )));
 
     expect(find.text('Which item was it?'), findsOneWidget);
-    expect(find.text('UNDERCOVER, ONE LAST WORD'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Infinity Edge');
     await tester.testTextInput.receiveAction(TextInputAction.done);

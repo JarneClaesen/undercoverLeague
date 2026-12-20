@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:undercoverleague/models/lobby.dart';
@@ -154,9 +154,7 @@ class _EliminatedViewState extends State<EliminatedView> with SingleTickerProvid
                   )
                 else if (guessing)
                   Text(
-                    lobby.guesser.isEmpty
-                        ? 'Somebody is making a last guess at the word…'
-                        : '${lobby.guesser} was caught and is making a last guess at the word…',
+                    lobby.guesser.isEmpty ? 'Someone is guessing the word…' : '${lobby.guesser} is guessing the word…',
                     style: textTheme.bodyLarge?.copyWith(color: hextech.textPrimary),
                   )
                 else
@@ -249,11 +247,6 @@ class _EliminatedViewState extends State<EliminatedView> with SingleTickerProvid
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.titleMedium?.copyWith(color: hextech.accentGlow),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Only you and the civilians know it. Keep a straight face.',
-                  style: textTheme.bodySmall?.copyWith(color: hextech.textSecondary),
                 ),
               ],
             ),

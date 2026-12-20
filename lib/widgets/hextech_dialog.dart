@@ -1,8 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/hextech_button.dart';
 import 'package:undercoverleague/widgets/hextech_panel.dart';
+
+/// How every Hextech dialog comes and goes: a fade and a short rise, for
+/// `showGeneralDialog`'s `transitionBuilder`.
+///
+/// Deliberately not a scale: text drawn at a new size every frame can't reuse
+/// the renderer's cached glyphs, which measured twice the per-frame cost of
+/// this slide on the single-threaded web renderer (Safari) and made the rules
+/// sheet stutter on phones.
+Widget hextechDialogTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  if (Motion.reduced(context)) return child;
+  final curved = CurvedAnimation(parent: animation, curve: Motion.enter, reverseCurve: Motion.exit);
+  return FadeTransition(
+    opacity: curved,
+    child: SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+      child: child,
+    ),
+  );
+}
 
 /// Asks the player to confirm something. Resolves to true only when they pick
 /// the confirm button; dismissing the dialog counts as a cancel.
@@ -65,17 +89,7 @@ Future<bool> showHextechDialog(
         ),
       );
     },
-    transitionBuilder: (dialogContext, animation, _, child) {
-      if (Motion.reduced(dialogContext)) return child;
-      final curved = CurvedAnimation(parent: animation, curve: Motion.enter, reverseCurve: Motion.exit);
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.95, end: 1).animate(curved),
-          child: child,
-        ),
-      );
-    },
+    transitionBuilder: hextechDialogTransition,
   );
   return result ?? false;
 }

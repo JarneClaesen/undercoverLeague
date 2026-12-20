@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:undercoverleague/models/lobby.dart';
@@ -107,7 +107,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(RoundScreen), findsOneWidget);
-    expect(find.text('ROUND 2 · DESCRIBING'), findsOneWidget);
+    expect(find.text('ROUND 2'), findsOneWidget);
     expect(find.byType(TurnTimer), findsOneWidget);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
     // Clue log on: the current player types the clue, and everyone gets the log.
@@ -175,7 +175,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(VotingScreen), findsOneWidget);
-    expect(find.text('ROUND 2 · VOTING'), findsOneWidget);
+    expect(find.text('ROUND 2'), findsOneWidget);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
     expect(find.byType(ClueLog), findsOneWidget);
 
@@ -199,7 +199,7 @@ void main() {
     await tester.pump();
     expect(find.byType(LastGuessScreen), findsNothing);
     expect(find.text('BRAUM WAS CAUGHT'), findsOneWidget);
-    expect(find.text('Waiting for Braum to guess…'), findsOneWidget);
+    expect(find.text('Waiting for their guess…'), findsOneWidget);
   });
 
   testWidgets('a spectator watches with the word, the strip and the reaction bar', (tester) async {

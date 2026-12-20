@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/hextech_button.dart';
+import 'package:undercoverleague/widgets/hextech_dialog.dart';
 import 'package:undercoverleague/widgets/hextech_expander.dart';
 import 'package:undercoverleague/widgets/hextech_panel.dart';
 
@@ -54,17 +55,7 @@ Future<void> showRulesInfo(BuildContext context, GameSettings settings, {String?
         ),
       );
     },
-    transitionBuilder: (dialogContext, animation, _, child) {
-      if (Motion.reduced(dialogContext)) return child;
-      final curved = CurvedAnimation(parent: animation, curve: Motion.enter, reverseCurve: Motion.exit);
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.95, end: 1).animate(curved),
-          child: child,
-        ),
-      );
-    },
+    transitionBuilder: hextechDialogTransition,
   );
 }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Raw palette. These are the only literal colours in the app; every widget
 /// reads either these tokens or the semantic ones on [HextechTheme].

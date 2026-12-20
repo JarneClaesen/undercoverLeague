@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:undercoverleague/models/lobby.dart';
 import 'package:undercoverleague/services/lobby_service.dart';
-import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/clue_log.dart';
 import 'package:undercoverleague/widgets/hextech_button.dart';
@@ -102,11 +101,6 @@ class _LastGuessScreenState extends State<LastGuessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final hextech = context.hextech;
-    final packLabel = WordPack.label(widget.pack);
-    final isMrWhite = widget.role == Role.mrWhite;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,7 +113,6 @@ class _LastGuessScreenState extends State<LastGuessScreen> {
                 PhaseHeader(
                   eyebrow: 'Last guess',
                   title: "You've been caught",
-                  subtitle: 'Name the word and you still win the game.',
                   tone: PhaseTone.danger,
                   trailing: TurnTimer(deadline: widget.deadline),
                 ),
@@ -132,28 +125,6 @@ class _LastGuessScreenState extends State<LastGuessScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        isMrWhite ? 'MR. WHITE, ONE LAST WORD' : 'UNDERCOVER, ONE LAST WORD',
-                        style: textTheme.labelSmall?.copyWith(color: HextechColors.dangerBright, letterSpacing: 2),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'The table voted you out. Guess the word they were describing: '
-                        'get it right and you take the win from them.',
-                        style: textTheme.bodyMedium?.copyWith(color: hextech.textSecondary),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Icon(WordPack.icon(widget.pack), size: 16, color: hextech.accent),
-                          const SizedBox(width: 8),
-                          Text(
-                            'THE WORD IS ONE OF THE $packLabel'.toUpperCase(),
-                            style: textTheme.labelSmall?.copyWith(color: hextech.accent, letterSpacing: 1.5),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
                       HextechTextField(
                         controller: _controller,
                         label: _capitalize(WordPack.noun(widget.pack, 1)),
@@ -180,7 +151,7 @@ class _LastGuessScreenState extends State<LastGuessScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: _submitted
               ? const StatusNotice(
-                  message: 'Guess sent. Waiting for the verdict…',
+                  message: 'Guess sent…',
                   tone: NoticeTone.warning,
                   pulse: true,
                 )
@@ -188,7 +159,6 @@ class _LastGuessScreenState extends State<LastGuessScreen> {
                   label: 'Submit guess',
                   icon: Icons.bolt_outlined,
                   variant: HextechButtonVariant.danger,
-                  disabledReason: _word.isEmpty ? 'Type your guess first' : null,
                   onPressed: _word.isEmpty ? null : _submit,
                 ),
         ),

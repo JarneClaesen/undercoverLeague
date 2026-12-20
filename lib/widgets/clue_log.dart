@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/models/lobby.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
@@ -89,7 +89,7 @@ class _ClueLogState extends State<ClueLog> {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(
-                'No clues yet. The first one lands when a turn ends.',
+                'No clues yet.',
                 style: textTheme.bodySmall?.copyWith(color: hextech.textSecondary),
               ),
             ),

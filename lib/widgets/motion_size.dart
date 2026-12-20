@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/motion.dart';
 
 /// [AnimatedSize] that respects reduced motion. `AnimatedSize` asserts when

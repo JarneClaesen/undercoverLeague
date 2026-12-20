@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 
 /// Counts down to a server deadline: a small pill with a clock glyph and the
-/// time left, refreshed every quarter second so the seconds never skip.
+/// time left, rebuilt just after each whole second ticks over (and no more
+/// often), so the seconds never skip and an idle turn costs one frame a
+/// second.
 ///
 /// The server owns the clock — it ends the turn, closes the vote or scores a
 /// blank guess by itself when the time is up — so this widget only *shows*
@@ -25,7 +27,9 @@ class TurnTimer extends StatefulWidget {
   /// Under this many seconds the pill turns red and breathes.
   static const Duration urgent = Duration(seconds: 10);
 
-  static const Duration _tick = Duration(milliseconds: 250);
+  /// Lands the rebuild just past the second boundary rather than on it, so
+  /// timer jitter never shows the old second for one more tick.
+  static const int _slackMs = 20;
 
   static DateTime _wallClock() => DateTime.now();
 
@@ -77,14 +81,19 @@ class _TurnTimerState extends State<TurnTimer> with SingleTickerProviderStateMix
     return Duration(milliseconds: left < 0 ? 0 : left);
   }
 
-  /// Only tick while there is a deadline to count down; a stopped timer
-  /// costs nothing.
+  /// Only tick while there is time left to count down; a stopped or overdue
+  /// timer costs nothing. Each tick is a one-shot timed to the moment the
+  /// shown second changes, then re-armed from the rebuilt state.
   void _syncTicker() {
     _ticker?.cancel();
     _ticker = null;
     if (widget.deadline == 0) return;
-    _ticker = Timer.periodic(TurnTimer._tick, (_) {
-      if (mounted) setState(() {});
+    final left = widget.deadline - widget.now().millisecondsSinceEpoch;
+    if (left <= 0) return;
+    _ticker = Timer(Duration(milliseconds: left % 1000 + TurnTimer._slackMs), () {
+      if (!mounted) return;
+      setState(() {});
+      _syncTicker();
     });
   }
 

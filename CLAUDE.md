@@ -4,8 +4,14 @@ Flutter app + Go server; see `README.md` for layout, local dev and deploy.
 Checks: `flutter analyze && flutter test` and `cd server && go vet ./... && go test ./...`.
 Deploy: `sh server/deploy/deploy.sh` (add `SKIP_WEB=1` to reuse the last `flutter build web`).
 The web build is `--wasm` (dart2wasm + skwasm, dart2js fallback picked by `flutter.js`).
-No COOP/COEP headers on purpose: skwasm runs single-threaded without cross-origin
-isolation, and `require-corp` would block the Data Dragon icons.
+`webHandler` sends `Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: credentialless` (pinned in `main_test.go`): the page is
+cross-origin isolated, so skwasm renders on a web worker instead of the UI thread
+(measured 3-7x less main-thread work per frame). Never `require-corp`: Data Dragon
+sends no CORP header and every icon would be blocked. Safari ignores `credentialless`
+and runs skwasm single-threaded. UI code imports `package:material_ui/material_ui.dart`
+(Material left the framework in Flutter 3.47); `flutter_test` and `qr_flutter` still use
+the old `package:flutter/material.dart` internally, which is fine.
 
 ## Web build cache refresh (keep this working)
 
@@ -30,7 +36,7 @@ Every deploy must replace what browsers already hold. Two pieces do that:
 
 Rules: don't reintroduce a plain bootstrap `<script>` tag; if Flutter adds another
 unhashed core file that changes between builds, add it to the `CORE` list; keep the
-`no-store` set in sync with the loader. Verified on 2026-09-20 with Flutter 3.47.5,
+`no-store` set in sync with the loader. Re-verified on 2026-12-20 with Flutter 3.50.3,
 whose `flutter_service_worker.js` is a self-unregistering stub (no caching).
 CanvasKit comes from gstatic under an engine-revision URL, so it needs no handling.
 
@@ -43,8 +49,21 @@ CanvasKit comes from gstatic under an engine-revision URL, so it needs no handli
   `VoteTile`, `TurnTimer`, `ClueLog`, `ReactionBar`/`ReactionOverlay`,
   `RevealSequence`, `AchievementBadge`, `ScoreRow`, `LobbyRules`, `LobbyFilters`,
   `LobbyPoolToggles`, `DailyThemeCard`, `HomeThemeBanner`, `showLobbyQrDialog`,
-  `HextechMenuButton` (the kebab menu), `MotionSize`). Use them; no hard-coded colours or font sizes in screens, and
+  `HextechMenuButton` (the kebab menu), `MotionSize`, `Breathing`). Use them; no hard-coded colours or font sizes in screens, and
   every animation checks `Motion.reduced(context)`.
+- Anything that loops forever uses `Breathing` (`lib/widgets/breathing.dart`),
+  never `repeat()` on a controller or `flutter_animate`. A controller asks for
+  a frame every vsync (60–120/s) and each web frame re-rasterises the whole
+  screen, which is what made phones hot. `Breathing` fades the child's layer
+  on the shared `AmbientClock` (a 20 Hz timer that only runs while a cue is
+  mounted), so the child is never repainted and no extra frames are drawn.
+  One-shot and short-lived animations keep using controllers. `Breathing`
+  pauses while its route is covered (`ModalRoute.isCurrentOf`).
+- Don't animate a scale over text-heavy content (dialogs, whole screens):
+  text re-drawn at a new size every frame misses the glyph cache, which
+  measured twice the per-frame cost of a slide on single-threaded skwasm.
+  Dialogs use `hextechDialogTransition` (fade + rise), `PhaseSwitcher` a
+  fade + rise too. Small scale beats (a chip, an icon) are fine.
 - Never use `AnimatedSize` directly: it asserts on `Duration.zero`, which
   `Motion.of` yields under reduced motion. `MotionSize` (`lib/widgets/motion_size.dart`)
   wraps it and swaps the child outright when motion is reduced.
@@ -59,6 +78,11 @@ CanvasKit comes from gstatic under an engine-revision URL, so it needs no handli
   is derived from the live view (`lobby.host == playerName`), never from a
   constructor argument, because "play again" can rotate the seat; the device's
   remembered host settings are only pushed by the player who created the lobby.
+- "Your turn" buzzes through `TurnBuzz.play()` (`lib/services/turn_buzz.dart`): a
+  `[150, 80, 150]` ms `navigator.vibrate` pattern, because Flutter's web haptics are a
+  single 10-50 ms pulse. `RoundScreen` calls it from `initState` (the screen is rebuilt
+  every round, so that is the first speaker) and on the turn passing to you. Safari has
+  no Vibration API.
 - Word-kind labels ("your champion / item / ability…") come from
   `WordPack.noun(lobby.selectedPack, 1)`; `isChampion` only decides the art
   layout (portrait art vs. sprite on a glow).

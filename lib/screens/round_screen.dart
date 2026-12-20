@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/models/lobby.dart';
 import 'package:undercoverleague/services/lobby_service.dart';
-import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/clue_log.dart';
 import 'package:undercoverleague/widgets/hextech_button.dart';
@@ -10,9 +8,9 @@ import 'package:undercoverleague/widgets/hextech_panel.dart';
 import 'package:undercoverleague/widgets/hextech_snack.dart';
 import 'package:undercoverleague/widgets/hextech_text_field.dart';
 import 'package:undercoverleague/widgets/phase_header.dart';
-import 'package:undercoverleague/widgets/status_notice.dart';
 import 'package:undercoverleague/widgets/turn_order_strip.dart';
 import 'package:undercoverleague/widgets/turn_timer.dart';
+import 'package:undercoverleague/services/turn_buzz.dart';
 
 /// Body of a describing round. Rendered inside GameScreen's scaffold; the peek
 /// card is docked by the shell so it survives the round → voting swap.
@@ -30,7 +28,6 @@ class RoundScreen extends StatefulWidget {
   final bool isCurrentPlayer;
   final List<String> roundOrder;
   final String playerName;
-  final String? lastEliminated;
 
   /// 1-based describing round.
   final int round;
@@ -49,7 +46,6 @@ class RoundScreen extends StatefulWidget {
     required this.isCurrentPlayer,
     required this.roundOrder,
     required this.playerName,
-    this.lastEliminated,
     this.round = 0,
     this.deadline = 0,
     this.clueLog = false,
@@ -70,16 +66,26 @@ class _RoundScreenState extends State<RoundScreen> with SingleTickerProviderStat
     super.initState();
     _pulse = AnimationController(vsync: this, duration: Motion.slow);
     _clue.addListener(() => setState(() {}));
+    // The screen is rebuilt for every round, so the first speaker's turn
+    // starts here rather than in didUpdateWidget.
+    if (widget.isCurrentPlayer) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _announceTurn();
+      });
+    }
+  }
+
+  /// Buzz and one scale beat: the turn just landed on you.
+  void _announceTurn() {
+    TurnBuzz.play();
+    if (!Motion.reduced(context)) _pulse.forward(from: 0);
   }
 
   @override
   void didUpdateWidget(RoundScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Only the false → true edge: a rebuild during your own turn is not news.
-    if (widget.isCurrentPlayer && !oldWidget.isCurrentPlayer) {
-      HapticFeedback.heavyImpact().catchError((Object _) {});
-      if (!Motion.reduced(context)) _pulse.forward(from: 0);
-    }
+    if (widget.isCurrentPlayer && !oldWidget.isCurrentPlayer) _announceTurn();
     if (widget.currentPlayerIndex != oldWidget.currentPlayerIndex ||
         widget.round != oldWidget.round ||
         widget.currentPlayer != oldWidget.currentPlayer) {
@@ -137,10 +143,7 @@ class _RoundScreenState extends State<RoundScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final hextech = context.hextech;
     final current = widget.currentPlayer;
-    final total = widget.roundOrder.length;
     final yours = widget.isCurrentPlayer;
 
     return Column(
@@ -153,65 +156,30 @@ class _RoundScreenState extends State<RoundScreen> with SingleTickerProviderStat
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PhaseHeader(
-                  eyebrow: widget.round > 0 ? 'ROUND ${widget.round} · DESCRIBING' : 'ROUND · DESCRIBING',
-                  title: yours ? 'Your turn' : '${current ?? 'Waiting'}\'s turn',
-                  subtitle: total > 0
-                      ? 'Turn ${widget.currentPlayerIndex + 1} of $total'
-                      : 'Waiting for the next turn…',
+                  eyebrow: widget.round > 0 ? 'Round ${widget.round}' : null,
+                  title: yours ? 'Your turn' : current == null ? 'Next turn…' : '$current\'s turn',
                   tone: yours ? PhaseTone.accent : PhaseTone.neutral,
                   trailing: TurnTimer(deadline: widget.deadline),
                 ),
-                if (widget.lastEliminated != null) ...[
-                  const SizedBox(height: 16),
-                  StatusNotice(
-                    message: widget.lastEliminated!.isEmpty
-                        ? 'Nobody was eliminated in the last vote'
-                        : '${widget.lastEliminated} was eliminated in the last vote',
-                    tone: widget.lastEliminated!.isEmpty ? NoticeTone.info : NoticeTone.danger,
-                  ),
-                ],
                 const SizedBox(height: 20),
                 TurnOrderStrip(
                   order: widget.roundOrder,
                   currentIndex: widget.currentPlayerIndex,
                   you: widget.playerName,
                 ),
-                const SizedBox(height: 20),
-                _pulsed(
-                  HextechPanel(
-                    accent: yours,
-                    glow: yours,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          yours ? 'YOU ARE DESCRIBING' : 'NOW DESCRIBING',
-                          style: textTheme.labelSmall
-                              ?.copyWith(color: hextech.textSecondary, letterSpacing: 2),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          current ?? 'Waiting…',
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleLarge
-                              ?.copyWith(color: yours ? hextech.accentGlow : hextech.accent),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          yours
-                              ? widget.clueLog
-                                  ? 'Say your clue, then type it below: it stays in the log for everyone to weigh.'
-                                  : 'Give one clue about your word. Say too much and the Undercover learns it too.'
-                              : 'One clue each. Hold your card at the bottom if you need a reminder.',
-                          style: textTheme.bodyMedium?.copyWith(color: hextech.textSecondary),
-                        ),
-                        if (yours && widget.clueLog) ...[
-                          const SizedBox(height: 14),
+                if (yours && widget.clueLog) ...[
+                  const SizedBox(height: 20),
+                  _pulsed(
+                    HextechPanel(
+                      accent: true,
+                      glow: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           HextechTextField(
                             controller: _clue,
                             label: 'Your clue',
-                            hint: 'One word, or a few',
                             prefixIcon: Icons.edit_outlined,
                             maxLength: maxClueLength,
                             textCapitalization: TextCapitalization.sentences,
@@ -221,10 +189,10 @@ class _RoundScreenState extends State<RoundScreen> with SingleTickerProviderStat
                             onSubmitted: _submitClue,
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
                 if (widget.clueLog) ...[
                   const SizedBox(height: 16),
                   ClueLog(clues: widget.clues, you: widget.playerName),
@@ -241,21 +209,16 @@ class _RoundScreenState extends State<RoundScreen> with SingleTickerProviderStat
                       label: 'Submit clue',
                       icon: Icons.send_outlined,
                       busy: _ending,
-                      disabledReason: _clueText.isEmpty ? 'Type your clue to end your turn' : null,
                       onPressed: _ending || _clueText.isEmpty || _clueTooLong ? null : _submitClue,
                     )
-                  : HextechButton(
-                      label: 'End my turn',
-                      busy: _ending,
-                      onPressed: _ending ? null : _endTurn,
+                  : _pulsed(
+                      HextechButton(
+                        label: 'End my turn',
+                        busy: _ending,
+                        onPressed: _ending ? null : _endTurn,
+                      ),
                     )
-              : StatusNotice(
-                  message: current == null
-                      ? 'Waiting for the next turn…'
-                      : 'Listen closely to $current…',
-                  tone: NoticeTone.info,
-                  pulse: true,
-                ),
+              : const SizedBox.shrink(),
         ),
       ],
     );

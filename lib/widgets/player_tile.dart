@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
 import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/hextech_panel.dart';
+import 'package:undercoverleague/widgets/breathing.dart';
 
 /// What this player is doing right now, from the viewer's perspective.
 enum PlayerState { normal, ready, current, eliminated, voted, spectator }
@@ -196,11 +197,7 @@ class _Chip extends StatelessWidget {
       ),
     );
 
-    if (pulse && !Motion.reduced(context)) {
-      chip = chip
-          .animate(onPlay: (controller) => controller.repeat(reverse: true))
-          .fadeIn(duration: 900.ms, begin: 0.45, curve: Motion.emphasized);
-    }
+    if (pulse) chip = Breathing(minOpacity: 0.45, child: chip);
     return chip;
   }
 }

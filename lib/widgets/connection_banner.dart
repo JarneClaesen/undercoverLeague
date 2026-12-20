@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/services/game_connection.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
-import 'package:undercoverleague/theme/motion.dart';
 import 'package:undercoverleague/widgets/motion_size.dart';
+import 'package:undercoverleague/widgets/breathing.dart';
 
 /// Thin bar shown above the screen body while the socket is being resumed.
 /// It grows and shrinks rather than popping, so a brief blip does not make the
@@ -30,18 +29,15 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduced = Motion.reduced(context);
-
-    Widget dot = Container(
-      width: 8,
-      height: 8,
-      decoration: const BoxDecoration(color: HextechColors.blue, shape: BoxShape.circle),
+    final dot = Breathing(
+      minOpacity: 0.25,
+      half: const Duration(milliseconds: 700),
+      child: Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(color: HextechColors.blue, shape: BoxShape.circle),
+      ),
     );
-    if (!reduced) {
-      dot = dot
-          .animate(onPlay: (controller) => controller.repeat(reverse: true))
-          .fadeIn(duration: 700.ms, begin: 0.25, curve: Motion.emphasized);
-    }
 
     return Container(
       width: double.infinity,

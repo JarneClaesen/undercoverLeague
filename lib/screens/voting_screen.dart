@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:undercoverleague/models/lobby.dart';
@@ -111,9 +111,8 @@ class _VotingScreenState extends State<VotingScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PhaseHeader(
-                eyebrow: widget.round > 0 ? 'ROUND ${widget.round} · VOTING' : 'ROUND · VOTING',
+                eyebrow: widget.round > 0 ? 'Round ${widget.round}' : null,
                 title: 'Who is the Undercover?',
-                subtitle: '$votesCast of $totalAlivePlayers votes in',
                 trailing: TurnTimer(deadline: widget.deadline),
               ),
               const SizedBox(height: 16),
@@ -140,7 +139,6 @@ class _VotingScreenState extends State<VotingScreen> {
             child: HextechButton(
               label: 'Lock in vote',
               busy: _submitting,
-              disabledReason: selectedPlayer == null ? 'Pick a summoner or abstain' : null,
               onPressed: selectedPlayer != null && !_submitting ? _lockInVote : null,
             ),
           ),
@@ -201,9 +199,6 @@ class _VotingScreenState extends State<VotingScreen> {
     final textTheme = Theme.of(context).textTheme;
     final hextech = context.hextech;
     final target = widget.votes[widget.playerName];
-    final waitingOn =
-        (widget.alivePlayers.length - widget.alivePlayers.where(widget.votes.containsKey).length)
-            .clamp(0, widget.alivePlayers.length);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -246,14 +241,6 @@ class _VotingScreenState extends State<VotingScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          StatusNotice(
-            message: waitingOn > 0
-                ? 'Locked in. Waiting for $waitingOn more…'
-                : 'Locked in. Counting the votes…',
-            tone: NoticeTone.success,
-            pulse: true,
-          ),
           if (widget.clueLog) ...[
             const SizedBox(height: 16),
             ClueLog(clues: widget.clues, you: widget.playerName),
@@ -270,7 +257,7 @@ class _VotingScreenState extends State<VotingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const StatusNotice(
-            message: 'You have been eliminated. Waiting for the vote to end…',
+            message: "You're out.",
             tone: NoticeTone.info,
             pulse: true,
           ),

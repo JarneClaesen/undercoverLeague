@@ -160,6 +160,12 @@ func webHandler(dir string) http.Handler {
 			}
 		}
 		w.Header().Set("Cache-Control", cacheControl(p))
+		// Cross-origin isolation lets skwasm render on a web worker instead
+		// of the UI thread. credentialless (not require-corp) so the Data
+		// Dragon icons, which send no CORP header, still load. Browsers
+		// without credentialless (Safari) stay single-threaded.
+		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
+		w.Header().Set("Cross-Origin-Embedder-Policy", "credentialless")
 		if ct := contentType(p); ct != "" {
 			w.Header().Set("Content-Type", ct)
 		}

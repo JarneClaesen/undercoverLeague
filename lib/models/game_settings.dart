@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The host's lobby settings, mirrored from the server's `Settings` (the
 /// word-pool `Filter` flattened together with the rules). The server

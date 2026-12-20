@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/models/game_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -375,11 +375,6 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
                   'UNDERCOVER',
                   style: textTheme.titleMedium?.copyWith(color: HextechColors.dangerBright),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Blend in.',
-                  style: textTheme.bodySmall?.copyWith(color: hextech.textSecondary),
-                ),
               ],
             ),
           ),
@@ -399,7 +394,7 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
         ),
         const SizedBox(height: 10),
         Text(
-          "You don't know the word. Blend in.",
+          'You have no word.',
           textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(color: hextech.textSecondary),
         ),
@@ -425,11 +420,6 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
                   'MR. WHITE',
                   style: textTheme.titleMedium?.copyWith(color: HextechColors.dangerBright),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Listen. Guess.',
-                  style: textTheme.bodySmall?.copyWith(color: hextech.textSecondary),
-                ),
               ],
             ),
           ),
@@ -449,7 +439,7 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
         ),
         const SizedBox(height: 10),
         Text(
-          "You don't know the word and nobody knows you. Listen, then guess it.",
+          'You have no word.',
           textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(color: hextech.textSecondary),
         ),

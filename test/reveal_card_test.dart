@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:undercoverleague/theme/app_theme.dart';
 import 'package:undercoverleague/widgets/reveal_card.dart';
@@ -110,7 +110,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('UNDERCOVER'), findsOneWidget);
-    expect(find.text("You don't know the word. Blend in."), findsOneWidget);
+    expect(find.text('You have no word.'), findsOneWidget);
   });
 
   testWidgets('an Undercover holding a decoy sees it as a card, marked as theirs', (tester) async {

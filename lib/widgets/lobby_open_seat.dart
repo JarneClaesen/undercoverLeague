@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:undercoverleague/theme/hextech_colors.dart';
-import 'package:undercoverleague/theme/motion.dart';
+import 'package:undercoverleague/widgets/breathing.dart';
 
 /// A placeholder row standing in for a summoner who has not arrived yet.
 ///
@@ -44,11 +43,13 @@ class LobbyOpenSeat extends StatelessWidget {
       ),
     );
 
-    if (Motion.reduced(context)) return Opacity(opacity: 0.7, child: seat);
-
-    return seat
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
-        .fade(begin: 0.5, end: 0.9, duration: 1000.ms, curve: Motion.emphasized);
+    return Breathing(
+      minOpacity: 0.5,
+      maxOpacity: 0.9,
+      half: const Duration(milliseconds: 1000),
+      reducedOpacity: 0.7,
+      child: seat,
+    );
   }
 }
 
