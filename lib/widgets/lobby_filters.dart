@@ -80,32 +80,40 @@ class _LobbyFiltersState extends State<LobbyFilters> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        LobbyPoolToggles(
-          packs: s.packs,
-          poolSize: widget.poolSize,
-          onChanged: (packs) => _commit(s.copyWith(packs: packs)),
+        // Behind boundaries so the champion filters growing below do not
+        // repaint them on every frame (see MotionSize).
+        RepaintBoundary(
+          child: LobbyPoolToggles(
+            packs: s.packs,
+            poolSize: widget.poolSize,
+            onChanged: (packs) => _commit(s.copyWith(packs: packs)),
+          ),
         ),
         if (range != null) ...[
           if (champFilters) ...[
             const SizedBox(height: 16),
-            _SeasonSlider(
-              title: s.useChampions ? 'Champions · released' : 'Abilities · champion released',
-              bounds: range.champions,
-              value: s.champSeasons,
-              enabled: true,
-              onChanged: (v) => setState(() => _draft = s.copyWith(champSeasons: v)),
-              onChangeEnd: (v) => _commit(s.copyWith(champSeasons: v)),
+            RepaintBoundary(
+              child: _SeasonSlider(
+                title: s.useChampions ? 'Champions · released' : 'Abilities · champion released',
+                bounds: range.champions,
+                value: s.champSeasons,
+                enabled: true,
+                onChanged: (v) => setState(() => _draft = s.copyWith(champSeasons: v)),
+                onChangeEnd: (v) => _commit(s.copyWith(champSeasons: v)),
+              ),
             ),
           ],
           if (s.useItems) ...[
             const SizedBox(height: 12),
-            _SeasonSlider(
-              title: 'Items · in the shop',
-              bounds: range.items,
-              value: s.itemSeasons,
-              enabled: true,
-              onChanged: (v) => setState(() => _draft = s.copyWith(itemSeasons: v)),
-              onChangeEnd: (v) => _commit(s.copyWith(itemSeasons: v)),
+            RepaintBoundary(
+              child: _SeasonSlider(
+                title: 'Items · in the shop',
+                bounds: range.items,
+                value: s.itemSeasons,
+                enabled: true,
+                onChanged: (v) => setState(() => _draft = s.copyWith(itemSeasons: v)),
+                onChangeEnd: (v) => _commit(s.copyWith(itemSeasons: v)),
+              ),
             ),
           ],
         ],
@@ -113,18 +121,20 @@ class _LobbyFiltersState extends State<LobbyFilters> {
           const SizedBox(height: 14),
           const HextechSectionLabel('Item tiers'),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final tier in ItemTier.all)
-                HextechChip(
-                  label: ItemTier.label(tier),
-                  dense: true,
-                  selected: s.itemTiers.contains(tier),
-                  onSelected: (on) => _commit(s.copyWith(itemTiers: _toggled(s.itemTiers, tier, on))),
-                ),
-            ],
+          RepaintBoundary(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tier in ItemTier.all)
+                  HextechChip(
+                    label: ItemTier.label(tier),
+                    dense: true,
+                    selected: s.itemTiers.contains(tier),
+                    onSelected: (on) => _commit(s.copyWith(itemTiers: _toggled(s.itemTiers, tier, on))),
+                  ),
+              ],
+            ),
           ),
         ],
         // Range, damage and difficulty are fixed lists, so the section is

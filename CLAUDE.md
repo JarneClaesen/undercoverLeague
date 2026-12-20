@@ -64,6 +64,13 @@ CanvasKit comes from gstatic under an engine-revision URL, so it needs no handli
   measured twice the per-frame cost of a slide on single-threaded skwasm.
   Dialogs use `hextechDialogTransition` (fade + rise), `PhaseSwitcher` a
   fade + rise too. Small scale beats (a chip, an icon) are fine.
+- `HextechChip` is drawn by hand (decorated box + `GestureDetector`) at the exact
+  geometry of the Material `FilterChip` it replaced; don't switch it back: ~40
+  FilterChips (four controllers each) cost a 17-30 ms build frame every time the
+  champion filters opened or closed. `MotionSize` puts its child on its own layer,
+  and heavy siblings in a growing panel sit behind `RepaintBoundary` so a size
+  animation does not repaint them every frame. The lobby `ListView` keeps every
+  item alive (`scrollCacheExtent`) so the filters panel is not built mid-scroll.
 - Never use `AnimatedSize` directly: it asserts on `Duration.zero`, which
   `Motion.of` yields under reduced motion. `MotionSize` (`lib/widgets/motion_size.dart`)
   wraps it and swaps the child outright when motion is reduced.

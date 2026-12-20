@@ -6,6 +6,11 @@ import 'package:undercoverleague/theme/motion.dart';
 /// which is exactly what `Motion.of` yields under reduced motion, so every
 /// size transition in the app goes through this widget: it animates
 /// normally, and under reduced motion swaps [child] in outright.
+///
+/// Heavy siblings of a MotionSize inside the same panel should sit behind a
+/// [RepaintBoundary] too: the growing box repaints its nearest boundary
+/// ancestor on every frame, and everything in it that is not on a layer of
+/// its own is redrawn with it.
 class MotionSize extends StatelessWidget {
   const MotionSize({
     super.key,
@@ -29,7 +34,10 @@ class MotionSize extends StatelessWidget {
       duration: duration,
       curve: curve,
       alignment: alignment,
-      child: child,
+      // The box changes size every frame, which would repaint the whole
+      // child each time; on its own layer the child is drawn once and only
+      // clipped while the box grows or shrinks.
+      child: RepaintBoundary(child: child),
     );
   }
 }

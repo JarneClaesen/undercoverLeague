@@ -265,25 +265,29 @@ class RulesInfoContent extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final section in sections) ...[
-                  HextechExpander(
-                    key: ValueKey('rules-${section.id}'),
-                    title: section.title,
-                    subtitle: section.subtitle,
-                    leading: Icon(section.icon, size: 20, color: hextech.accent),
-                    initiallyExpanded: section.id == open,
-                    accent: section.id == open,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < section.paragraphs.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
-                          Text(
-                            section.paragraphs[i],
-                            style: textTheme.bodyMedium?.copyWith(color: hextech.textPrimary),
-                          ),
+                  // Its own layer: when a section above opens, this one
+                  // only moves instead of being repainted every frame.
+                  RepaintBoundary(
+                    child: HextechExpander(
+                      key: ValueKey('rules-${section.id}'),
+                      title: section.title,
+                      subtitle: section.subtitle,
+                      leading: Icon(section.icon, size: 20, color: hextech.accent),
+                      initiallyExpanded: section.id == open,
+                      accent: section.id == open,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < section.paragraphs.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            Text(
+                              section.paragraphs[i],
+                              style: textTheme.bodyMedium?.copyWith(color: hextech.textPrimary),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

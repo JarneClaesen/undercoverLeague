@@ -4,6 +4,12 @@ import 'package:undercoverleague/theme/hextech_colors.dart';
 /// The lobby's toggle chip: gold outline when off, filled gold with dark
 /// text when on, dimmed when [enabled] is false. [dense] uses the smaller
 /// label for long rows of options (tiers, classes, regions).
+///
+/// Drawn by hand rather than as a Material `FilterChip`, at the same size and
+/// spacing (the 30/34 px chip centred in a 40/48 px tap target, the label
+/// 18.7 px in): a FilterChip carries four animation controllers, ink, focus
+/// and tooltip machinery, and the champion filters build ~40 of them at once,
+/// which cost a 30 ms frame on every open and close.
 class HextechChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -31,36 +37,63 @@ class HextechChip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hextech = context.hextech;
     final on = selected && enabled;
+    final tappable = enabled && onSelected != null;
     final foreground = on
         ? HextechColors.abyss
         : enabled
             ? hextech.accent
             : hextech.textDisabled;
     final style = (dense ? textTheme.labelSmall : textTheme.labelMedium)?.copyWith(color: foreground);
+    final chipHeight = dense ? 30.0 : 34.0;
+    final targetHeight = dense ? 40.0 : 48.0;
 
-    return FilterChip(
-      label: Text.rich(
-        TextSpan(
-          text: label.toUpperCase(),
-          children: [
-            if (badge != null)
-              TextSpan(
-                text: ' $badge',
-                style: style?.copyWith(color: on ? HextechColors.abyss.withValues(alpha: 0.7) : hextech.textSecondary),
-              ),
+    final chip = Container(
+      height: chipHeight,
+      // The 1 px border adds to this padding, giving the FilterChip's 18.7.
+      padding: EdgeInsets.only(left: icon == null ? 17.7 : 12, right: 17.7),
+      decoration: BoxDecoration(
+        color: on ? hextech.accent : hextech.panel,
+        border: Border.all(color: on ? hextech.accent : hextech.panelBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: foreground),
+            const SizedBox(width: 9.7),
           ],
+          Text.rich(
+            TextSpan(
+              text: label.toUpperCase(),
+              children: [
+                if (badge != null)
+                  TextSpan(
+                    text: ' $badge',
+                    style: style?.copyWith(color: on ? HextechColors.abyss.withValues(alpha: 0.7) : hextech.textSecondary),
+                  ),
+              ],
+            ),
+            style: style,
+          ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      selected: on,
+      enabled: tappable,
+      child: MouseRegion(
+        cursor: tappable ? SystemMouseCursors.click : MouseCursor.defer,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: tappable ? () => onSelected!(!selected) : null,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: (targetHeight - chipHeight) / 2),
+            child: chip,
+          ),
         ),
       ),
-      avatar: icon == null ? null : Icon(icon, size: 16, color: foreground),
-      selected: on,
-      showCheckmark: false,
-      backgroundColor: hextech.panel,
-      selectedColor: hextech.accent,
-      disabledColor: hextech.panel,
-      side: BorderSide(color: on ? hextech.accent : hextech.panelBorder),
-      labelStyle: style,
-      visualDensity: dense ? VisualDensity.compact : VisualDensity.standard,
-      onSelected: enabled ? onSelected : null,
     );
   }
 }

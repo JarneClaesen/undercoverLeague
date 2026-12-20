@@ -421,6 +421,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
               children: [
                 Expanded(
                   child: ListView(
+                    // Keep every item alive: the filters panel is the
+                    // costliest thing to build, and a lazy list would build
+                    // it mid-scroll and again each time it came back.
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     children: [
                       LobbyCodePanel(lobbyId: widget.lobbyId),
