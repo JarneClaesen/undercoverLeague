@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -64,7 +65,23 @@ class RevealCard extends StatefulWidget {
 
 class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateMixin {
   late final AnimationController _flip;
+
+  /// The front has been seen (the flip passed halfway at least once).
   bool _hasRevealed = false;
+
+  /// [RevealCard.onRevealed] has fired. That rebuilds the parent screen, so
+  /// it waits until the card stops moving instead of landing mid-flip.
+  bool _announced = false;
+
+  /// True for the single frame in which both faces are drawn mid-flip,
+  /// nearly invisible, before anyone presses the card (see [_warmUp]).
+  bool _warming = false;
+  Timer? _warmTimer;
+
+  /// After the phase transition that brings the card in (Motion.slow) and
+  /// before the back's "press me" shimmer starts at 600 ms: the warm-up frame
+  /// is a cost of its own and must not land inside either animation.
+  static const Duration _warmUpDelay = Duration(milliseconds: 500);
 
   bool get _isCivilian => widget.role == 'Civilian';
   bool get _isUndercover => widget.role == 'Undercover';
@@ -85,12 +102,19 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
       vsync: this,
       duration: _flipDuration,
       value: widget.initiallyRevealed ? 1 : 0,
-    )..addListener(_watchForFront);
+    )
+      ..addListener(_watchForFront)
+      ..addStatusListener(_announceWhenSettled);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _precache();
-      if (widget.initiallyRevealed) _markRevealed();
+      if (widget.initiallyRevealed) {
+        _precache();
+        _markRevealed();
+        _announceWhenSettled(AnimationStatus.completed);
+      } else if (widget.peekable) {
+        _warmTimer = Timer(_warmUpDelay, _warmUp);
+      }
     });
   }
 
@@ -110,15 +134,31 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _warmTimer?.cancel();
     _flip.dispose();
     super.dispose();
   }
 
   /// Warms the portrait so the first flip is not a blank frame.
-  void _precache() {
+  Future<void> _precache() async {
     if (!_hasWord) return;
-    precacheImage(wordImageProvider(widget.icon), context, onError: (error, _) {
+    await precacheImage(wordImageProvider(widget.icon), context, onError: (error, _) {
       debugPrint('RevealCard could not precache ${widget.icon}: $error');
+    });
+  }
+
+  /// The first flip used to stall for several frames (60 ms on a desktop,
+  /// far more on a phone) while the renderer compiled the shaders for a
+  /// perspective transform and the front face, laid out its text and moved
+  /// the art onto the GPU; every later flip was smooth. Drawing both faces
+  /// mid-flip once, at 1% opacity, while nobody is touching the card pays
+  /// all of that up front.
+  Future<void> _warmUp() async {
+    await _precache();
+    if (!mounted || _flip.value != 0 || _flip.isAnimating) return;
+    setState(() => _warming = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _warming = false);
     });
   }
 
@@ -130,6 +170,11 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
     if (_hasRevealed) return;
     _hasRevealed = true;
     HapticFeedback.lightImpact().catchError((Object _) {});
+  }
+
+  void _announceWhenSettled(AnimationStatus status) {
+    if (!_hasRevealed || _announced || status.isAnimating) return;
+    _announced = true;
     widget.onRevealed?.call();
     if (mounted) setState(() {});
   }
@@ -160,24 +205,19 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
           child: AnimatedBuilder(
             animation: _flip,
             builder: (context, _) {
-              final t = _flip.value;
-              final showFront = t >= 0.5;
-              final face = showFront
-                  // The front is counter-rotated so the flip does not leave it
-                  // mirrored once the card has come round.
-                  ? Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()..rotateY(math.pi),
-                      child: _front(context, size),
-                    )
-                  : _back(context, size);
-
-              return Transform(
+              final live = _at(context, size, _flip.value);
+              if (!_warming) return live;
+              return Stack(
                 alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0015)
-                  ..rotateY(t * math.pi),
-                child: face,
+                children: [
+                  for (final t in const [0.25, 0.75])
+                    IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Opacity(opacity: 0.01, child: _at(context, size, t)),
+                      ),
+                    ),
+                  live,
+                ],
               );
             },
           ),
@@ -195,6 +235,27 @@ class _RevealCardState extends State<RevealCard> with SingleTickerProviderStateM
         label: 'Your card. Hold to reveal.',
         child: card,
       ),
+    );
+  }
+
+  /// The card [t] of the way through its half turn (0 = back up, 1 = front).
+  Widget _at(BuildContext context, Size size, double t) {
+    final face = t >= 0.5
+        // The front is counter-rotated so the flip does not leave it
+        // mirrored once the card has come round.
+        ? Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..rotateY(math.pi),
+            child: _front(context, size),
+          )
+        : _back(context, size);
+
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..setEntry(3, 2, 0.0015)
+        ..rotateY(t * math.pi),
+      child: face,
     );
   }
 

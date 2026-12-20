@@ -147,4 +147,46 @@ void main() {
     expect(find.text('MR. WHITE'), findsOneWidget);
     expect(find.text('SPECTATING'), findsNothing);
   });
+
+  testWidgets('draws both faces once, nearly invisible, before the first press', (tester) async {
+    await tester.pumpWidget(_host(
+      const RevealCard(role: 'Undercover', word: '', icon: '', isChampion: false),
+    ));
+    await tester.pump();
+    expect(find.text('UNDERCOVER'), findsNothing);
+
+    // The warm-up waits for the phase transition to finish.
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('UNDERCOVER'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('UNDERCOVER'), findsOneWidget);
+    expect(find.text('HOLD TO REVEAL'), findsNWidgets(2));
+
+    // One frame only.
+    await tester.pump();
+    expect(find.text('UNDERCOVER'), findsNothing);
+    expect(find.text('HOLD TO REVEAL'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('reports the reveal once the flip settles, not halfway through it', (tester) async {
+    var revealed = 0;
+    await tester.pumpWidget(_host(
+      RevealCard(role: 'Undercover', word: '', icon: '', isChampion: false, onRevealed: () => revealed++),
+    ));
+    await tester.pump();
+
+    final gesture = await tester.startGesture(tester.getCenter(find.byType(RevealCard)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('UNDERCOVER'), findsOneWidget, reason: 'past halfway, the front is up');
+    expect(revealed, 0);
+
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(revealed, 1);
+
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 2));
+    expect(revealed, 1);
+  });
 }
